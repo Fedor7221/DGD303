@@ -161,6 +161,18 @@ public class Controller : MonoBehaviour
         }
     }
 
+    // Düşman çarpınca can götürür
+    public void TakeDamage(int damage)
+    {
+        playerLives = Mathf.Max(0, playerLives - damage);
+        UpdateHeartsUI();
+
+        if (playerLives <= 0)
+        {
+            SceneManager.LoadScene("Menu");
+        }
+    }
+
     void UpdateHeartsUI()
     {
         for (int i = 0; i < hearts.Length; i++)
