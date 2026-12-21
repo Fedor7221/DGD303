@@ -39,7 +39,7 @@ public class Controller : MonoBehaviour
         originalScoreScale = scoreText.transform.localScale;
         rb2d = GetComponent<Rigidbody2D>();
         rb2d.gravityScale = 0;
-        rb2d.velocity = Vector3.zero;
+        rb2d.linearVelocity = Vector3.zero;
         chTrail = transform.Find("VFX_FanJumpChTrail").gameObject;
         UpdateHeartsUI();
     }
@@ -64,7 +64,7 @@ public class Controller : MonoBehaviour
                 GetComponent<SpriteRenderer>().flipX = true;
             }
 
-            if (rb2d.velocity.y > 0 && transform.position.y > topScore)
+            if (rb2d.linearVelocity.y > 0 && transform.position.y > topScore)
             {
                 topScore = transform.position.y;
             }
@@ -99,7 +99,7 @@ public class Controller : MonoBehaviour
                 vx = Mathf.Lerp(vx, knockX, Mathf.Clamp01(knockTimer / knockDuration));
             }
 
-            rb2d.velocity = new Vector2(vx, rb2d.velocity.y);
+            rb2d.linearVelocity = new Vector2(vx, rb2d.linearVelocity.y);
         }
     }
 
@@ -112,7 +112,7 @@ public class Controller : MonoBehaviour
     {
         knockX = velocity.x;
         knockTimer = knockDuration;
-        rb2d.velocity = new Vector2(rb2d.velocity.x, Mathf.Min(rb2d.velocity.y, velocity.y));
+        rb2d.linearVelocity = new Vector2(rb2d.linearVelocity.x, Mathf.Min(rb2d.linearVelocity.y, velocity.y));
     }
 
     void OnCollisionEnter2D(Collision2D collision)
@@ -157,7 +157,7 @@ public class Controller : MonoBehaviour
         {
             // son bastığı platformun üstüne geri koy
             transform.position = new Vector3(lastPlatform.position.x, lastPlatform.position.y + 1, transform.position.z);
-            rb2d.velocity = Vector3.zero;
+            rb2d.linearVelocity = Vector3.zero;
         }
     }
 
@@ -193,5 +193,17 @@ public class Controller : MonoBehaviour
 
         scoreText.transform.localScale = originalScoreScale;
         scorePunchCoroutine = null;
+    }
+    public void TakeDamage(int damage)
+    {
+        playerLives -= damage;
+        playerLives = Mathf.Max(0, playerLives);
+
+        UpdateHeartsUI();
+
+        if (playerLives <= 0)
+        {
+            SceneManager.LoadScene("Menu");
+        }
     }
 }

@@ -29,7 +29,7 @@ public class Bounce : MonoBehaviour
         if (Time.time < nextBounce) return;
 
         Rigidbody2D rb = collision.rigidbody;
-        if (rb == null || rb.velocity.y > 0.1f) return;
+        if (rb == null || rb.linearVelocity.y > 0.1f) return;
         if (collision.GetContact(0).point.y > collision.transform.position.y) return;
 
         nextBounce = Time.time + 0.15f;

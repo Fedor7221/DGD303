@@ -119,9 +119,9 @@ public class Fly : MonoBehaviour
         Vector2 dir = ((Vector2)other.transform.position - (Vector2)transform.position).normalized;
 
         // oyuncu sineğin üstündeyse ve düşüyorsa sineği ezer
-        if (dir.y > 0.55f && prb.velocity.y <= 1f)
+        if (dir.y > 0.55f && prb.linearVelocity.y <= 1f)
         {
-            prb.velocity = new Vector2(prb.velocity.x, stompVelocity);
+            prb.linearVelocity = new Vector2(prb.linearVelocity.x, stompVelocity);
             c.AddScore(killScore);
             dead = true;
             col.enabled = false;
