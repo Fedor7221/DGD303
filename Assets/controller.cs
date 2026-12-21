@@ -81,7 +81,6 @@ public class Controller : MonoBehaviour
 
             if (transform.position.y + 30 < topScore)
             {
-                Debug.Log("Player Fell!");
                 PlayerFell();
             }
         }
@@ -117,48 +116,33 @@ public class Controller : MonoBehaviour
     }
 
     void OnCollisionEnter2D(Collision2D collision)
-{
-    if (collision.gameObject.CompareTag("Platform"))
     {
-        PlatformType platformType = collision.gameObject.GetComponent<PlatformType>();
-        if (platformType != null && platformType.kind == PlatformType.Kind.Breakable) return;
+        if (collision.gameObject.CompareTag("Platform"))
+        {
+            // kırılan platforma basınca zıplama efekti yok
+            PlatformType platformType = collision.gameObject.GetComponent<PlatformType>();
+            if (platformType != null && platformType.kind == PlatformType.Kind.Breakable) return;
 
-        lastPlatform = collision.transform;
+            lastPlatform = collision.transform;
+            SpawnParticle(normaljumpParticle, collision);
+        }
 
-        Debug.Log("Last Platform Updated: " + lastPlatform.position);
-
-        ContactPoint2D contact = collision.GetContact(0);
-
-        ParticleSystem newParticle = Instantiate(
-            normaljumpParticle,
-            contact.point,
-            Quaternion.FromToRotation(Vector3.up, contact.normal)
-        );
-
-        newParticle.Play();
-
-        Destroy(newParticle.gameObject, newParticle.main.duration + newParticle.main.startLifetime.constantMax);
+        if (collision.gameObject.CompareTag("FanPlatform"))
+        {
+            lastPlatform = collision.transform;
+            StartCoroutine(ActivateTrail());
+            SpawnParticle(fanjumpParticle, collision);
+        }
     }
-    
-    if (collision.gameObject.CompareTag("FanPlatform"))
+
+    // Çarpma noktasında parçacık efekti oluşturur, süresi dolunca siler
+    void SpawnParticle(ParticleSystem prefab, Collision2D collision)
     {
-        lastPlatform = collision.transform;
-        StartCoroutine(ActivateTrail());
-        Debug.Log("Last Platform Updated: " + lastPlatform.position);
-
         ContactPoint2D contact = collision.GetContact(0);
-
-        ParticleSystem newParticle = Instantiate(
-            fanjumpParticle,
-            contact.point,
-            Quaternion.FromToRotation(Vector3.up, contact.normal)
-        );
-
-        newParticle.Play();
-        
-        Destroy(newParticle.gameObject, newParticle.main.duration + newParticle.main.startLifetime.constantMax);
+        ParticleSystem effect = Instantiate(prefab, contact.point, Quaternion.FromToRotation(Vector3.up, contact.normal));
+        effect.Play();
+        Destroy(effect.gameObject, effect.main.duration + effect.main.startLifetime.constantMax);
     }
-}
 
     void PlayerFell()
     {
@@ -167,22 +151,13 @@ public class Controller : MonoBehaviour
 
         if (playerLives <= 0)
         {
-            Debug.Log("Game Over - Going to Menu");
             SceneManager.LoadScene("Menu");
         }
         else if (lastPlatform != null)
         {
-            transform.position = new Vector3(
-                lastPlatform.position.x,
-                lastPlatform.position.y + 1,
-                transform.position.z
-            );
-
+            // son bastığı platformun üstüne geri koy
+            transform.position = new Vector3(lastPlatform.position.x, lastPlatform.position.y + 1, transform.position.z);
             rb2d.velocity = Vector3.zero;
-        }
-        else
-        {
-            Debug.LogWarning("No Last Platform Found!");
         }
     }
 

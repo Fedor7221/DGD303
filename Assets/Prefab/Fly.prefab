@@ -137,8 +137,6 @@ MonoBehaviour:
   roamX: 3
   roamY: 1.6
   speed: 1.2
-  chaseRange: 6
-  chaseStrength: 0.4
   knockForce: 12
   stompVelocity: 20
   killScore: 10

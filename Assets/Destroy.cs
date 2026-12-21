@@ -213,7 +213,8 @@ public class Destroy : MonoBehaviour
         if (fly == null) return;
 
         float d = Ramp(pos.y, flyStart);
-        int allowed = pos.y < flyStart ? 0 : 1 + Mathf.FloorToInt(d * 3.99f);
+        // başta 2 sinek, yükseldikçe hepsi aktif olur
+        int allowed = pos.y < flyStart ? 0 : Mathf.Min(allFlies.Count, 2 + Mathf.FloorToInt(d * (allFlies.Count - 1)));
         bool on = allFlies.IndexOf(fly) < allowed;
 
         SpriteRenderer sr = t.GetComponent<SpriteRenderer>();
