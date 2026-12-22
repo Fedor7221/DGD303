@@ -15,10 +15,12 @@ public class Controller : MonoBehaviour
     public ParticleSystem normaljumpParticle;
     public ParticleSystem fanjumpParticle;
     private bool isStarted = false;
+    public bool IsStarted { get { return isStarted; } }
     private float topScore = 0.0f;
 
     public Text scoreText;
-    public Text startText;
+    private int bestScore;
+    private int lastScore;
 
     private int playerLives = 3;
     public Image[] hearts;
@@ -38,21 +40,19 @@ public class Controller : MonoBehaviour
     {
         originalScoreScale = scoreText.transform.localScale;
         rb2d = GetComponent<Rigidbody2D>();
-        rb2d.gravityScale = 0;
         rb2d.velocity = Vector3.zero;
         chTrail = transform.Find("VFX_FanJumpChTrail").gameObject;
         UpdateHeartsUI();
+
+        bestScore = PlayerPrefs.GetInt("HighScore", 0);
+
+        // oyun menüden gelince direkt başlar
+        isStarted = true;
+        rb2d.gravityScale = 5f;
     }
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Space) && isStarted == false)
-        {
-            isStarted = true;
-            startText.gameObject.SetActive(false);
-            rb2d.gravityScale = 5f;
-        }
-
         if (isStarted == true)
         {
             if (moveInput < 0)
@@ -71,6 +71,8 @@ public class Controller : MonoBehaviour
 
             int currentScore = Mathf.RoundToInt(topScore) + bonusScore;
             scoreText.text = "Score: " + currentScore;
+            lastScore = currentScore;
+            if (currentScore > bestScore) bestScore = currentScore;
 
             if (currentScore > lastDisplayedScore)
             {
@@ -84,6 +86,12 @@ public class Controller : MonoBehaviour
                 PlayerFell();
             }
         }
+    }
+
+    // oyun ortasında kapatılırsa da en yüksek skor kaybolmasın
+    void OnApplicationQuit()
+    {
+        PlayerPrefs.SetInt("HighScore", bestScore);
     }
 
     void FixedUpdate()
@@ -110,6 +118,7 @@ public class Controller : MonoBehaviour
 
     public void Knockback(Vector2 velocity)
     {
+        Sfx.Play("damage");
         knockX = velocity.x;
         knockTimer = knockDuration;
         rb2d.velocity = new Vector2(rb2d.velocity.x, Mathf.Min(rb2d.velocity.y, velocity.y));
@@ -151,10 +160,17 @@ public class Controller : MonoBehaviour
 
         if (playerLives <= 0)
         {
-            SceneManager.LoadScene("Menu");
+            // skoru kaydet, menü bu değerleri gösterir
+            PlayerPrefs.SetInt("HighScore", bestScore);
+            PlayerPrefs.SetInt("LastScore", lastScore);
+            PlayerPrefs.Save();
+
+            Sfx.PlayPersistent("game_over");
+            SceneManager.LoadScene("menu");
         }
         else if (lastPlatform != null)
         {
+            Sfx.Play("damage");
             // son bastığı platformun üstüne geri koy
             transform.position = new Vector3(lastPlatform.position.x, lastPlatform.position.y + 1, transform.position.z);
             rb2d.velocity = Vector3.zero;

@@ -9,6 +9,10 @@ public class PlatformType : MonoBehaviour
     public Kind kind = Kind.Normal;
     public float moveSpeed = 1.5f;
 
+    public Sprite[] frames;         // alev animasyonu kareleri
+    public float fps = 8f;
+    private float animTime;
+
     private float baseX;
     private float phase;
     private bool breaking;
@@ -22,6 +26,7 @@ public class PlatformType : MonoBehaviour
         sr = GetComponent<SpriteRenderer>();
         col = GetComponent<Collider2D>();
         baseScale = transform.localScale;
+        animTime = Random.value * 10f;   // platformlar aynı anda animasyon yapmasın
     }
 
     // factor 1 = normal genişlik, daha küçükse platform daralır
@@ -46,6 +51,13 @@ public class PlatformType : MonoBehaviour
 
     void Update()
     {
+        // alev animasyonu: kareleri sırayla göster
+        if (frames != null && frames.Length > 0)
+        {
+            animTime += Time.deltaTime;
+            sr.sprite = frames[(int)(animTime * fps) % frames.Length];
+        }
+
         if (breaking)
         {
             // kırılan platform 0.25 saniyede kaybolur, sonra yukarıda yeniden kullanılır

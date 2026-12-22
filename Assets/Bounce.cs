@@ -34,5 +34,6 @@ public class Bounce : MonoBehaviour
 
         nextBounce = Time.time + 0.15f;
         rb.AddForce(Vector3.up * 400f);
+        Sfx.Play("jump", 0.6f);
     }
 }

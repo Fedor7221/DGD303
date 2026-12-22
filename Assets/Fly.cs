@@ -104,6 +104,16 @@ public class Fly : MonoBehaviour
         if (cur.x != old.x) sr.flipX = cur.x > old.x;
     }
 
+    // Mermi sineği vurunca çağrılır
+    public void Shot()
+    {
+        if (dead) return;
+
+        dead = true;
+        col.enabled = false;
+        player.GetComponent<Controller>().AddScore(killScore);
+    }
+
     void OnTriggerEnter2D(Collider2D other) { Hit(other); }
     void OnTriggerStay2D(Collider2D other) { Hit(other); }
 
