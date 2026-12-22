@@ -5,10 +5,20 @@ public class Bullet : MonoBehaviour
     public float speed = 18f;
     public float lifeTime = 1.5f;
 
-    void Start()
+    void OnEnable()
     {
         GetComponent<Rigidbody2D>().velocity = transform.right * speed;
-        Destroy(gameObject, lifeTime);
+        Invoke("Disable", lifeTime);
+    }
+
+    void OnDisable()
+    {
+        CancelInvoke();
+    }
+
+    void Disable()
+    {
+        gameObject.SetActive(false);
     }
 
     void OnTriggerEnter2D(Collider2D other)
@@ -17,6 +27,6 @@ public class Bullet : MonoBehaviour
         if (fly == null) return;
 
         fly.Shot();
-        Destroy(gameObject);
+        Disable();
     }
 }

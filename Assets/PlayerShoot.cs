@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerShoot : MonoBehaviour
@@ -12,6 +13,9 @@ public class PlayerShoot : MonoBehaviour
     public Sprite aimDiagonal;
     public Sprite aimUp;
 
+    public int poolSize = 10;
+
+    private List<GameObject> bulletPool = new List<GameObject>();
     private SpriteRenderer sr;
     private float nextShot;
     private float raisedUntil;
@@ -20,6 +24,26 @@ public class PlayerShoot : MonoBehaviour
     void Start()
     {
         sr = GetComponent<SpriteRenderer>();
+
+        for (int i = 0; i < poolSize; i++)
+        {
+            GameObject bullet = Instantiate(bulletPrefab);
+            bullet.SetActive(false);
+            bulletPool.Add(bullet);
+        }
+    }
+
+    GameObject GetBullet()
+    {
+        foreach (GameObject bullet in bulletPool)
+        {
+            if (!bullet.activeSelf) return bullet;
+        }
+
+        GameObject extra = Instantiate(bulletPrefab);
+        extra.SetActive(false);
+        bulletPool.Add(extra);
+        return extra;
     }
 
     void Update()
@@ -52,7 +76,11 @@ public class PlayerShoot : MonoBehaviour
 
         Vector3 muzzle = transform.position + (Vector3)(aimDir * 0.7f);
         float angle = Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg;
-        Instantiate(bulletPrefab, muzzle, Quaternion.Euler(0f, 0f, angle));
+
+        GameObject bullet = GetBullet();
+        bullet.transform.position = muzzle;
+        bullet.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+        bullet.SetActive(true);
 
         Sfx.Play("shoot", 0.7f);
     }
