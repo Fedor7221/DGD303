@@ -2,7 +2,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
-// Ana menü: düğmeler ve skor yazıları
 public class ButtonManager : MonoBehaviour
 {
     public Text bestText;
@@ -13,7 +12,6 @@ public class ButtonManager : MonoBehaviour
         int best = PlayerPrefs.GetInt("HighScore", 0);
         bestText.text = "BEST: " + best;
 
-        // daha önce oynandıysa son skoru da göster
         if (PlayerPrefs.HasKey("LastScore"))
         {
             lastText.text = "LAST: " + PlayerPrefs.GetInt("LastScore", 0);

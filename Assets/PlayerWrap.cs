@@ -14,16 +14,14 @@ public class PlayerWrap : MonoBehaviour
 
     void CheckWrapAround()
     {
-
         if (transform.position.x > screenLimitX)
         {
             transform.position = new Vector3(-screenLimitX, transform.position.y, transform.position.z);
         }
-        
+
         else if (transform.position.x < -screenLimitX)
         {
             transform.position = new Vector3(screenLimitX, transform.position.y, transform.position.z);
         }
     }
 }
-

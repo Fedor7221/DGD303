@@ -1,19 +1,17 @@
 using UnityEngine;
 
-// Fareyle nişan alır, sol tıkla ateş eder
 public class PlayerShoot : MonoBehaviour
 {
     public GameObject bulletPrefab;
-    public float cooldown = 0.3f;     // iki atış arası bekleme
-    public float raiseTime = 0.4f;    // ateşten sonra silah bu kadar süre havada kalır
+    public float cooldown = 0.3f;
+    public float raiseTime = 0.4f;
 
     [Header("Sprite'lar")]
-    public Sprite idleSprite;         // silah inik
-    public Sprite aimForward;         // yatay nişan
-    public Sprite aimDiagonal;        // çapraz yukarı nişan
-    public Sprite aimUp;              // dik yukarı nişan
+    public Sprite idleSprite;
+    public Sprite aimForward;
+    public Sprite aimDiagonal;
+    public Sprite aimUp;
 
-    private Controller controller;
     private SpriteRenderer sr;
     private float nextShot;
     private float raisedUntil;
@@ -21,14 +19,11 @@ public class PlayerShoot : MonoBehaviour
 
     void Start()
     {
-        controller = GetComponent<Controller>();
         sr = GetComponent<SpriteRenderer>();
     }
 
     void Update()
     {
-        if (!controller.IsStarted) return;
-
         aimDir = GetAimDirection();
 
         if (Input.GetMouseButton(0) && Time.time >= nextShot)
@@ -37,14 +32,11 @@ public class PlayerShoot : MonoBehaviour
         }
     }
 
-    // Controller.Update'ten sonra çalışır: silahı indirir / kaldırır ve karakteri nişan yönüne çevirir
     void LateUpdate()
     {
-        if (!controller.IsStarted) return;
-
         if (Time.time < raisedUntil)
         {
-            sr.flipX = aimDir.x > 0;   // sprite sola bakıyor, sağa nişan alınca çevrilir
+            sr.flipX = aimDir.x > 0;
             sr.sprite = PickAimSprite();
         }
         else if (idleSprite != null)
@@ -65,7 +57,6 @@ public class PlayerShoot : MonoBehaviour
         Sfx.Play("shoot", 0.7f);
     }
 
-    // Farenin oyundaki yerine doğru yön
     Vector2 GetAimDirection()
     {
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
@@ -81,7 +72,6 @@ public class PlayerShoot : MonoBehaviour
         return aimDir;
     }
 
-    // Nişan yukarı doğru dikleştikçe farklı sprite seçer
     Sprite PickAimSprite()
     {
         float elevation = Mathf.Atan2(aimDir.y, Mathf.Abs(aimDir.x)) * Mathf.Rad2Deg;

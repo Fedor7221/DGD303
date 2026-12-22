@@ -1,6 +1,5 @@
 using UnityEngine;
 
-// Kameranın gördüğü alanın yarı genişliğini / yarı yüksekliğini verir (z = 0 düzleminde)
 public static class ScreenBounds
 {
     public static float HalfHeight()

@@ -1,6 +1,4 @@
-
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
@@ -8,14 +6,13 @@ using UnityEngine.SceneManagement;
 public class Controller : MonoBehaviour
 {
     private Rigidbody2D rb2d;
+    private SpriteRenderer sr;
     private float moveInput;
     private float speed = 10f;
     public GameObject chTrail;
     public float trailDuration = 3f;
     public ParticleSystem normaljumpParticle;
     public ParticleSystem fanjumpParticle;
-    private bool isStarted = false;
-    public bool IsStarted { get { return isStarted; } }
     private float topScore = 0.0f;
 
     public Text scoreText;
@@ -40,75 +37,57 @@ public class Controller : MonoBehaviour
     {
         originalScoreScale = scoreText.transform.localScale;
         rb2d = GetComponent<Rigidbody2D>();
-        rb2d.velocity = Vector3.zero;
+        sr = GetComponent<SpriteRenderer>();
         chTrail = transform.Find("VFX_FanJumpChTrail").gameObject;
-        UpdateHeartsUI();
-
         bestScore = PlayerPrefs.GetInt("HighScore", 0);
-
-        // oyun menüden gelince direkt başlar
-        isStarted = true;
+        UpdateHeartsUI();
         rb2d.gravityScale = 5f;
     }
 
     void Update()
     {
-        if (isStarted == true)
+        sr.flipX = moveInput >= 0;
+
+        if (rb2d.velocity.y > 0 && transform.position.y > topScore)
         {
-            if (moveInput < 0)
-            {
-                GetComponent<SpriteRenderer>().flipX = false;
-            }
-            else
-            {
-                GetComponent<SpriteRenderer>().flipX = true;
-            }
-
-            if (rb2d.velocity.y > 0 && transform.position.y > topScore)
-            {
-                topScore = transform.position.y;
-            }
-
-            int currentScore = Mathf.RoundToInt(topScore) + bonusScore;
-            scoreText.text = "Score: " + currentScore;
-            lastScore = currentScore;
-            if (currentScore > bestScore) bestScore = currentScore;
-
-            if (currentScore > lastDisplayedScore)
-            {
-                lastDisplayedScore = currentScore;
-                if (scorePunchCoroutine != null) StopCoroutine(scorePunchCoroutine);
-                scorePunchCoroutine = StartCoroutine(ScorePunch());
-            }
-
-            if (transform.position.y + 30 < topScore)
-            {
-                PlayerFell();
-            }
+            topScore = transform.position.y;
         }
-    }
 
-    // oyun ortasında kapatılırsa da en yüksek skor kaybolmasın
-    void OnApplicationQuit()
-    {
-        PlayerPrefs.SetInt("HighScore", bestScore);
+        int currentScore = Mathf.RoundToInt(topScore) + bonusScore;
+        scoreText.text = "Score: " + currentScore;
+        lastScore = currentScore;
+        if (currentScore > bestScore) bestScore = currentScore;
+
+        if (currentScore > lastDisplayedScore)
+        {
+            lastDisplayedScore = currentScore;
+            if (scorePunchCoroutine != null) StopCoroutine(scorePunchCoroutine);
+            scorePunchCoroutine = StartCoroutine(ScorePunch());
+        }
+
+        if (transform.position.y + 30 < topScore)
+        {
+            PlayerFell();
+        }
     }
 
     void FixedUpdate()
     {
-        if (isStarted == true)
+        moveInput = Input.GetAxis("Horizontal");
+        float vx = moveInput * speed;
+
+        if (knockTimer > 0f)
         {
-            moveInput = Input.GetAxis("Horizontal");
-            float vx = moveInput * speed;
-
-            if (knockTimer > 0f)
-            {
-                knockTimer -= Time.fixedDeltaTime;
-                vx = Mathf.Lerp(vx, knockX, Mathf.Clamp01(knockTimer / knockDuration));
-            }
-
-            rb2d.velocity = new Vector2(vx, rb2d.velocity.y);
+            knockTimer -= Time.fixedDeltaTime;
+            vx = Mathf.Lerp(vx, knockX, Mathf.Clamp01(knockTimer / knockDuration));
         }
+
+        rb2d.velocity = new Vector2(vx, rb2d.velocity.y);
+    }
+
+    void OnApplicationQuit()
+    {
+        PlayerPrefs.SetInt("HighScore", bestScore);
     }
 
     public void AddScore(int amount)
@@ -128,7 +107,6 @@ public class Controller : MonoBehaviour
     {
         if (collision.gameObject.CompareTag("Platform"))
         {
-            // kırılan platforma basınca zıplama efekti yok
             PlatformType platformType = collision.gameObject.GetComponent<PlatformType>();
             if (platformType != null && platformType.kind == PlatformType.Kind.Breakable) return;
 
@@ -144,7 +122,6 @@ public class Controller : MonoBehaviour
         }
     }
 
-    // Çarpma noktasında parçacık efekti oluşturur, süresi dolunca siler
     void SpawnParticle(ParticleSystem prefab, Collision2D collision)
     {
         ContactPoint2D contact = collision.GetContact(0);
@@ -160,7 +137,6 @@ public class Controller : MonoBehaviour
 
         if (playerLives <= 0)
         {
-            // skoru kaydet, menü bu değerleri gösterir
             PlayerPrefs.SetInt("HighScore", bestScore);
             PlayerPrefs.SetInt("LastScore", lastScore);
             PlayerPrefs.Save();
@@ -171,7 +147,6 @@ public class Controller : MonoBehaviour
         else if (lastPlatform != null)
         {
             Sfx.Play("damage");
-            // son bastığı platformun üstüne geri koy
             transform.position = new Vector3(lastPlatform.position.x, lastPlatform.position.y + 1, transform.position.z);
             rb2d.velocity = Vector3.zero;
         }
@@ -188,9 +163,7 @@ public class Controller : MonoBehaviour
     IEnumerator ActivateTrail()
     {
         chTrail.SetActive(true);
-
         yield return new WaitForSeconds(trailDuration);
-
         chTrail.SetActive(false);
     }
 

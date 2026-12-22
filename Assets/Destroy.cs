@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Oyuncunun altındaki alan (trigger). Aşağıda kalan platformları yukarıda yeniden kullanır
-// ve sinekleri yerleştirir.
 public class Destroy : MonoBehaviour
 {
     public static Destroy instance;
@@ -11,9 +9,9 @@ public class Destroy : MonoBehaviour
     public GameObject platformPrefab;
     public GameObject springPrefab;
 
-    public float reachX = 5f;        // oyuncunun yana en fazla ulaşabildiği mesafe
-    public float reachY = 3.7f;      // oyuncunun yukarı en fazla ulaşabildiği mesafe
-    public float edgePadding = 0.8f; // ekran kenarında bırakılan boşluk
+    public float reachX = 5f;
+    public float reachY = 3.7f;
+    public float edgePadding = 0.8f;
 
     [Header("Zorluk (skor maxScore'a ulaşınca en zor hali)")]
     public float maxScore = 500f;
@@ -30,8 +28,8 @@ public class Destroy : MonoBehaviour
     public float shrinkMinWidth = 0.55f;
     public float flyStart = 120f;
 
-    private float highestY;                                  // en yüksek platformun y değeri
-    private List<Vector2> normals = new List<Vector2>();     // son normal platformlar
+    private float highestY;
+    private List<Vector2> normals = new List<Vector2>();
     private List<Fly> allFlies = new List<Fly>();
 
     void Awake()
@@ -46,7 +44,6 @@ public class Destroy : MonoBehaviour
 
     void Update()
     {
-        // oyuncunun çok altında kalan sinekleri tekrar yukarı al
         float limit = player.transform.position.y - 16f;
         foreach (Fly f in allFlies)
         {
@@ -54,13 +51,11 @@ public class Destroy : MonoBehaviour
         }
     }
 
-    // 0 ile 1 arası: skor start'tan maxScore'a giderken zorluk artar
     float Ramp(float score, float start)
     {
         return Mathf.Clamp01((score - start) / Mathf.Max(1f, maxScore - start));
     }
 
-    // Oyun başında sahnedeki platform, yay ve sinekleri bulup yerleştirir
     void LayoutInitialPlatforms()
     {
         List<Transform> items = new List<Transform>();
@@ -80,7 +75,6 @@ public class Destroy : MonoBehaviour
         }
         allFlies.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
 
-        // oyuncunun hemen altındaki platform başlangıç platformu olur
         Transform start = null;
         float bestDist = float.MaxValue;
         foreach (Transform t in items)
@@ -99,7 +93,6 @@ public class Destroy : MonoBehaviour
         normals.Clear();
         normals.Add(new Vector2(start.position.x, start.position.y));
 
-        // geri kalanları aşağıdan yukarıya sırayla yerleştir
         items.Remove(start);
         items.Sort((a, b) => a.position.y.CompareTo(b.position.y));
         foreach (Transform t in items)
@@ -125,7 +118,6 @@ public class Destroy : MonoBehaviour
         }
     }
 
-    // Aşağıda kalan platform: 6'da 1 ihtimalle yaya dönüşür, yoksa yukarı taşınır
     void HandlePlatform(Collider2D collision)
     {
         if (Random.Range(1, 7) == 1)
@@ -141,7 +133,6 @@ public class Destroy : MonoBehaviour
         }
     }
 
-    // Aşağıda kalan yay: çoğunlukla platforma dönüşür, bazen yeni yerine taşınır
     void HandleSpring(Collider2D collision)
     {
         if (Random.Range(1, 7) > 1)
@@ -157,7 +148,6 @@ public class Destroy : MonoBehaviour
         }
     }
 
-    // Platformu yukarıda yeni bir yere koyar (türünü ve genişliğini de belirler)
     public void Place(Transform t)
     {
         PlatformType.Kind kind;
@@ -166,7 +156,6 @@ public class Destroy : MonoBehaviour
         PlatformType type = t.GetComponent<PlatformType>();
         type.SetKind(kind, pos.x);
 
-        // yükseldikçe bazı platformlar daralır
         float width = 1f;
         float shrink = Ramp(pos.y, shrinkStart);
         if (pos.y >= shrinkStart && Random.value < Mathf.Lerp(0.1f, shrinkMax, shrink))
@@ -183,7 +172,6 @@ public class Destroy : MonoBehaviour
         PlaceFly(f.transform);
     }
 
-    // Sineği ekranın üstünde rastgele bir yere koyar, yükseklik arttıkça daha çok sinek aktif olur
     void PlaceFly(Transform t)
     {
         float limitX = Mathf.Max(1f, ScreenBounds.HalfWidth() - edgePadding);
@@ -194,7 +182,6 @@ public class Destroy : MonoBehaviour
         Fly fly = t.GetComponent<Fly>();
         float d = Ramp(pos.y, flyStart);
 
-        // flyStart'tan önce sinek yok, sonra 2 sinekle başlar, yükseldikçe hepsi aktif olur
         int allowed = 0;
         if (pos.y >= flyStart)
         {
@@ -209,20 +196,23 @@ public class Destroy : MonoBehaviour
         fly.SetBase(pos);
     }
 
-    // Bir sonraki platformun konumunu ve türünü seçer
+    // Yeni platformun yerini ve türünü seçer.
+    // Önce en yüksek platformun biraz üstüne bir y değeri belirler (boşluk yükseldikçe artar).
+    // Sonra skora göre hareketli / kırılan / normal türünü rastgele seçer.
+    // Son olarak x değerini rastgele seçer, ama oyuncu o platforma zıplayıp ulaşabilsin diye
+    // IsReachable ile kontrol eder. 12 denemede bulamazsa son normal platformun yakınına koyar.
+    // Normal platformlar normals listesine eklenir (en fazla son 5 tanesi tutulur).
     Vector2 NextPosition(bool forceNormal, out PlatformType.Kind kind)
     {
         float limitX = Mathf.Max(1f, ScreenBounds.HalfWidth() - edgePadding);
-        float circle = (ScreenBounds.HalfWidth() + 0.6f) * 2f;   // ekranın sağından çıkan soldan girer
+        float circle = (ScreenBounds.HalfWidth() + 0.6f) * 2f;
 
-        // platformlar arası boşluk yükseldikçe artar
         float gapD = Ramp(highestY, 0f);
         float minGap = Mathf.Lerp(startMinGap, endMinGap, gapD);
         float maxGap = Mathf.Lerp(startMaxGap, endMaxGap, gapD);
         float y = highestY + Random.Range(minGap, maxGap);
         Vector2 last = normals.Count > 0 ? normals[normals.Count - 1] : new Vector2(0f, y - 1f);
 
-        // son normal platform çok aşağıda kaldıysa bu platform normal olmak zorunda
         bool mustBeNormal = forceNormal || (y - last.y) > reachY - maxGap;
 
         float movingChance = 0f;
@@ -236,12 +226,10 @@ public class Destroy : MonoBehaviour
         else if (r < movingChance + breakableChance) kind = PlatformType.Kind.Breakable;
         else kind = PlatformType.Kind.Normal;
 
-        // hareketli platform yanlara kayacağı için daha dar alana konur
         float range = limitX;
         if (kind == PlatformType.Kind.Moving) range = Mathf.Max(0.5f, limitX - PlatformType.MoveRange);
         float x = Random.Range(-range, range);
 
-        // kırılan platform dışındakiler oyuncunun ulaşabileceği yerde olmalı
         if (kind != PlatformType.Kind.Breakable)
         {
             for (int i = 0; i < 12 && !IsReachable(x, y, circle); i++)
@@ -263,7 +251,11 @@ public class Destroy : MonoBehaviour
         return new Vector2(x, y);
     }
 
-    // Son normal platformlardan en az birinden bu noktaya zıplanabiliyor mu?
+    // (x, y) noktasına, son normal platformlardan en az birinden zıplayarak ulaşılabilir mi?
+    // dy: platformun yukarıdaki yüksekliği, reachY'den fazlaysa oyuncu zıplayamaz.
+    // dx: yatay uzaklık, reachX'ten fazlaysa oyuncu yetişemez.
+    // Oyuncu ekranın bir kenarından çıkıp diğerinden girebildiği için yatay uzaklığın
+    // ekranın etrafından dolanan kısa yolu da hesaplanır (circle = ekranın toplam genişliği).
     bool IsReachable(float x, float y, float circle)
     {
         foreach (Vector2 n in normals)
@@ -272,7 +264,7 @@ public class Destroy : MonoBehaviour
             if (dy <= 0f || dy > reachY) continue;
 
             float dx = Mathf.Abs(x - n.x);
-            dx = Mathf.Min(dx, circle - dx);   // ekranın diğer ucundan sarma
+            dx = Mathf.Min(dx, circle - dx);
             if (dx <= reachX) return true;
         }
         return false;
