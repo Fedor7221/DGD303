@@ -7,13 +7,10 @@ public class PlayerShoot : MonoBehaviour
     public float cooldown = 0.3f;
     public float raiseTime = 0.4f;
 
-    [Header("Sprite'lar")]
     public Sprite idleSprite;
     public Sprite aimForward;
     public Sprite aimDiagonal;
     public Sprite aimUp;
-
-    public int poolSize = 10;
 
     private List<GameObject> bulletPool = new List<GameObject>();
     private SpriteRenderer sr;
@@ -24,31 +21,14 @@ public class PlayerShoot : MonoBehaviour
     void Start()
     {
         sr = GetComponent<SpriteRenderer>();
-
-        for (int i = 0; i < poolSize; i++)
-        {
-            GameObject bullet = Instantiate(bulletPrefab);
-            bullet.SetActive(false);
-            bulletPool.Add(bullet);
-        }
-    }
-
-    GameObject GetBullet()
-    {
-        foreach (GameObject bullet in bulletPool)
-        {
-            if (!bullet.activeSelf) return bullet;
-        }
-
-        GameObject extra = Instantiate(bulletPrefab);
-        extra.SetActive(false);
-        bulletPool.Add(extra);
-        return extra;
     }
 
     void Update()
     {
-        aimDir = GetAimDirection();
+        Vector3 mouse = Input.mousePosition;
+        mouse.z = Mathf.Abs(Camera.main.transform.position.z);
+        Vector2 mouseWorld = Camera.main.ScreenToWorldPoint(mouse);
+        aimDir = (mouseWorld - (Vector2)transform.position).normalized;
 
         if (Input.GetMouseButton(0) && Time.time >= nextShot)
         {
@@ -58,15 +38,16 @@ public class PlayerShoot : MonoBehaviour
 
     void LateUpdate()
     {
-        if (Time.time < raisedUntil)
-        {
-            sr.flipX = aimDir.x > 0;
-            sr.sprite = PickAimSprite();
-        }
-        else if (idleSprite != null)
+        if (Time.time >= raisedUntil)
         {
             sr.sprite = idleSprite;
+            return;
         }
+
+        sr.flipX = aimDir.x > 0;
+        if (aimDir.y > 0.9f) sr.sprite = aimUp;
+        else if (aimDir.y > 0.4f) sr.sprite = aimDiagonal;
+        else sr.sprite = aimForward;
     }
 
     void Shoot()
@@ -74,38 +55,26 @@ public class PlayerShoot : MonoBehaviour
         nextShot = Time.time + cooldown;
         raisedUntil = Time.time + raiseTime;
 
-        Vector3 muzzle = transform.position + (Vector3)(aimDir * 0.7f);
         float angle = Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg;
 
         GameObject bullet = GetBullet();
-        bullet.transform.position = muzzle;
+        bullet.transform.position = transform.position + (Vector3)(aimDir * 0.7f);
         bullet.transform.rotation = Quaternion.Euler(0f, 0f, angle);
         bullet.SetActive(true);
 
         Sfx.Play("shoot", 0.7f);
     }
 
-    Vector2 GetAimDirection()
+    GameObject GetBullet()
     {
-        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-        Plane plane = new Plane(Vector3.forward, transform.position);
-
-        float distance;
-        if (plane.Raycast(ray, out distance))
+        foreach (GameObject bullet in bulletPool)
         {
-            Vector3 point = ray.GetPoint(distance);
-            Vector2 dir = point - transform.position;
-            if (dir.sqrMagnitude > 0.01f) return dir.normalized;
+            if (!bullet.activeSelf) return bullet;
         }
-        return aimDir;
-    }
 
-    Sprite PickAimSprite()
-    {
-        float elevation = Mathf.Atan2(aimDir.y, Mathf.Abs(aimDir.x)) * Mathf.Rad2Deg;
-
-        if (elevation > 65f && aimUp != null) return aimUp;
-        if (elevation > 25f && aimDiagonal != null) return aimDiagonal;
-        return aimForward;
+        GameObject newBullet = Instantiate(bulletPrefab);
+        newBullet.SetActive(false);
+        bulletPool.Add(newBullet);
+        return newBullet;
     }
 }
