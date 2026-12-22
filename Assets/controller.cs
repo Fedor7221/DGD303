@@ -30,7 +30,7 @@ public class Controller : MonoBehaviour
     private int bonusScore = 0;
     private float knockX;
     private float knockTimer;
-    private const float knockDuration = 0.35f;
+    private const float knockDuration = 0.5f;
 
     private Vector3 originalScoreScale;
     private int lastDisplayedScore = 0;

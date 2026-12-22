@@ -8,7 +8,7 @@ public class PlayerWrap : MonoBehaviour
 
     void Update()
     {
-        screenLimitX = ScreenBounds.HalfWidth(transform.position.z) + edgeMargin;
+        screenLimitX = ScreenBounds.HalfWidth() + edgeMargin;
         CheckWrapAround();
     }
 

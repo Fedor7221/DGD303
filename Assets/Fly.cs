@@ -5,7 +5,7 @@ public class Fly : MonoBehaviour
     public float roamX = 3f;          // başlangıç noktasından en fazla bu kadar yana gider
     public float roamY = 1.6f;
     public float speed = 2f;
-    public float knockForce = 12f;    // oyuncuyu ne kadar sert iter
+    public float knockForce = 22f;    // oyuncuyu ne kadar sert iter
     public float stompVelocity = 20f; // üstüne basınca oyuncunun zıplama hızı
     public int killScore = 10;
 
@@ -14,48 +14,35 @@ public class Fly : MonoBehaviour
     public float flyFps = 10f;
     public float deathFps = 14f;
 
-    private Rigidbody2D body;
     private SpriteRenderer sr;
     private Collider2D col;
     private Transform player;
 
-    private Vector2 home, cur, target;
-    private float retarget;
+    private Vector2 startPos;
+    private Vector2 target;
+    private float retargetTimer;
     private float nextHit;
     private float animTime;
     private float deadTime;
     private bool dead;
 
-    void Awake()
-    {
-        // sinek hareket ederken oyuncuyu kaçırmasın diye Rigidbody2D (kinematic) lazım
-        body = GetComponent<Rigidbody2D>();
-        if (body == null)
-        {
-            body = gameObject.AddComponent<Rigidbody2D>();
-            body.bodyType = RigidbodyType2D.Kinematic;
-        }
-        sr = GetComponent<SpriteRenderer>();
-        col = GetComponent<Collider2D>();
-    }
-
     void Start()
     {
+        sr = GetComponent<SpriteRenderer>();
+        col = GetComponent<Collider2D>();
         player = FindObjectOfType<Controller>().transform;
     }
 
-    // Sineği bir noktaya koyar ve yeniden canlandırır
+    // Sineği bir noktaya koyar ve yeniden canlandırır (Destroy scripti çağırır)
     public void SetBase(Vector3 pos)
     {
-        home = pos;
-        cur = pos;
+        startPos = pos;
         target = pos;
-        retarget = 0f;
+        retargetTimer = 0f;
         animTime = Random.value;
         deadTime = 0f;
         dead = false;
         transform.position = pos;
-        body.position = pos;
     }
 
     void Update()
@@ -74,37 +61,38 @@ public class Fly : MonoBehaviour
             return;
         }
 
+        // kanat animasyonu
         animTime += Time.deltaTime;
         sr.sprite = flySprites[(int)(animTime * flyFps) % flySprites.Length];
+
+        Move();
     }
 
-    void FixedUpdate()
+    void Move()
     {
-        if (dead) return;
-
         // belli aralıklarla yeni bir hedef seç
-        retarget -= Time.fixedDeltaTime;
-        if (retarget <= 0f)
+        retargetTimer -= Time.deltaTime;
+        if (retargetTimer <= 0f)
         {
-            retarget = Random.Range(0.6f, 1.6f);
-            target = home + new Vector2(Random.Range(-roamX, roamX), Random.Range(-roamY, roamY));
+            retargetTimer = Random.Range(0.6f, 1.6f);
+            target = startPos + new Vector2(Random.Range(-roamX, roamX), Random.Range(-roamY, roamY));
 
-            // oyuncu yakındaysa hedef oyuncuya doğru kayar
-            if (Vector2.Distance(player.position, cur) < 6f)
+            // oyuncu yakındaysa hedef biraz oyuncuya doğru kayar
+            if (Vector2.Distance(player.position, transform.position) < 6f)
             {
                 target = Vector2.Lerp(target, player.position, 0.4f);
             }
         }
 
-        Vector2 old = cur;
-        cur = Vector2.MoveTowards(cur, target, speed * Time.fixedDeltaTime);
-        body.MovePosition(cur);
+        Vector2 oldPos = transform.position;
+        Vector2 newPos = Vector2.MoveTowards(oldPos, target, speed * Time.deltaTime);
+        transform.position = new Vector3(newPos.x, newPos.y, transform.position.z);
 
         // gittiği yöne bak (sprite sola bakıyor)
-        if (cur.x != old.x) sr.flipX = cur.x > old.x;
+        if (newPos.x != oldPos.x) sr.flipX = newPos.x > oldPos.x;
     }
 
-    // Mermi sineği vurunca çağrılır
+    // Mermi sineğe çarpınca çağrılır
     public void Shot()
     {
         if (dead) return;
@@ -117,7 +105,7 @@ public class Fly : MonoBehaviour
     void OnTriggerEnter2D(Collider2D other) { Hit(other); }
     void OnTriggerStay2D(Collider2D other) { Hit(other); }
 
-    private void Hit(Collider2D other)
+    void Hit(Collider2D other)
     {
         if (dead || Time.time < nextHit) return;
 
@@ -125,13 +113,13 @@ public class Fly : MonoBehaviour
         if (c == null) return;
         nextHit = Time.time + 0.4f;
 
-        Rigidbody2D prb = other.attachedRigidbody;
+        Rigidbody2D playerBody = other.attachedRigidbody;
         Vector2 dir = ((Vector2)other.transform.position - (Vector2)transform.position).normalized;
 
         // oyuncu sineğin üstündeyse ve düşüyorsa sineği ezer
-        if (dir.y > 0.55f && prb.velocity.y <= 1f)
+        if (dir.y > 0.55f && playerBody.velocity.y <= 1f)
         {
-            prb.velocity = new Vector2(prb.velocity.x, stompVelocity);
+            playerBody.velocity = new Vector2(playerBody.velocity.x, stompVelocity);
             c.AddScore(killScore);
             dead = true;
             col.enabled = false;
